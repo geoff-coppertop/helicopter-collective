@@ -5,15 +5,22 @@
 ```
 helicopter-collective/
 ├── src/
-│   ├── main.rs          # Firmware entry point — blinks LED on PIN_25
+│   ├── main.rs          # Base firmware: axes, calibration storage, USB joystick
+│   ├── bin/head.rs      # Switch head firmware: reads switches, sends them to the base
 │   ├── lib.rs           # `#![cfg_attr(not(test), no_std)]` — exposes the modules below to
 │   │                    # both the ARM firmware and host-side `cargo test-host`
+│   ├── axis.rs          # Magnet angle → calibrated joystick axis value
+│   ├── calibration.rs   # Learns axis travel; flash record format
+│   ├── hid.rs           # USB HID report descriptor and report layout
+│   ├── indicator.rs     # Status shown on both boards' LEDs
+│   ├── link.rs          # Serial frames between the base and the head
+│   ├── switches.rs      # Head switch numbering and debouncing
 │   ├── units.rs         # Raw ADC counts → engineering units (mT, °C)
 │   ├── filter.rs        # EMA / One Euro Filter smoothing for the magnetic axes
 │   ├── mdns.rs          # mDNS name encoding / responder logic
 │   └── status.rs        # Fixed-buffer status string formatting
 ├── examples/
-│   ├── blinky.rs         # GPIO blink example (mirrors main.rs)
+│   ├── blinky.rs         # GPIO blink example
 │   ├── mag_read.rs       # I2C TMAG5273 read → convert → filter → log pipeline
 │   └── usb_web_server.rs # USB CDC-NCM web server: live status page, mDNS, LED control
 ├── tmag5273/              # Local TMAG5273 driver crate (path dependency)
@@ -42,9 +49,11 @@ Embedded-only dependencies are gated to `[target.'cfg(target_arch = "arm")'.depe
 | `embassy-rp` | RP2350 HAL — GPIO, I2C, USB, peripherals |
 | `embassy-time` | Async timers and delays |
 | `embassy-net` | TCP/UDP/IPv4 networking stack over the USB CDC-NCM interface |
-| `embassy-usb` | USB device stack (CDC-NCM class) |
+| `embassy-usb` | USB device stack (HID and CDC-NCM classes) |
 | `embassy-sync` | `Mutex`/`Signal` primitives for sharing state between tasks |
 | `embedded-hal` / `embedded-hal-async` | Hardware abstraction traits |
+| `embedded-io-async` | Byte-stream traits for the head link's UART |
+| `libm` | `atan2f`, which `core` lacks; pure Rust, so it is a plain dependency and also builds on the host |
 | `heapless` | Fixed-capacity collections (no heap available) |
 | `leasehund` | DHCP server for the USB Ethernet interface |
 | `picoserve` | Embedded HTTP server for the status web page |

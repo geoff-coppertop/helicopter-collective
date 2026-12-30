@@ -20,7 +20,8 @@ cargo build --example mag_read
 cargo build --example usb_web_server
 
 # Flash and run on connected hardware (requires probe-rs and RP2350 connected via SWD)
-cargo run
+cargo run              # base
+cargo run --bin head   # switch head
 cargo run --example mag_read
 cargo run --example usb_web_server
 
@@ -35,7 +36,7 @@ The default build target `thumbv8m.main-none-eabihf` is set in `.cargo/config.to
 
 The firmware binary itself can't run on the host — it targets `thumbv8m.main-none-eabihf` and needs real RP2350 hardware. Two things make most of the logic testable anyway:
 
-1. **Peripheral-free logic lives in `src/` and is target-gated.** Embedded-only dependencies (`embassy-*`, `cortex-m-rt`, etc.) are scoped to `[target.'cfg(target_arch = "arm")'.dependencies]` in `Cargo.toml`, and `src/lib.rs` uses `#![cfg_attr(not(test), no_std)]` rather than an unconditional `no_std`. That means modules with no hardware dependency — `src/units.rs` (ADC-count → engineering-unit conversion), `src/filter.rs` (EMA / One Euro Filter smoothing), `src/mdns.rs` (mDNS name encoding), `src/status.rs` (fixed-buffer status formatting) — compile and run under plain `std` on the host.
+1. **Peripheral-free logic lives in `src/` and is target-gated.** Embedded-only dependencies (`embassy-*`, `cortex-m-rt`, etc.) are scoped to `[target.'cfg(target_arch = "arm")'.dependencies]` in `Cargo.toml`, and `src/lib.rs` uses `#![cfg_attr(not(test), no_std)]` rather than an unconditional `no_std`. That means modules with no hardware dependency — `src/units.rs` (ADC-count → engineering-unit conversion), `src/filter.rs` (EMA / One Euro Filter smoothing), `src/mdns.rs` (mDNS name encoding), `src/status.rs` (fixed-buffer status formatting), and the joystick logic in `src/axis.rs`, `src/calibration.rs`, `src/hid.rs`, `src/link.rs` and `src/switches.rs` — compile and run under plain `std` on the host.
 
    ```bash
    # Run host-side unit tests (aliased in .cargo/config.toml)

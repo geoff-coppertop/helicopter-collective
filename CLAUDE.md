@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-`helicopter-collective` is embedded Rust firmware for a helicopter collective controller built on the Raspberry Pi RP2350. It uses a TMAG5273 Hall-effect magnetometer over I2C to track position.
+`helicopter-collective` is embedded Rust firmware for a helicopter collective controller built on the Raspberry Pi RP2350. The base appears as a USB joystick with collective and throttle axes, each read by a TMAG5273 Hall-effect magnetometer over I2C. A second RP2350 in the switch head at the top of the lever sends its buttons to the base over a UART.
 
 See the [README](README.md) and [docs/](docs/) for full documentation:
 

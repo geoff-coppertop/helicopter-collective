@@ -2,6 +2,8 @@
 name = "helicopter-collective"
 version = "0.1.0"
 edition = "2024"
+# `cargo run` flashes the base; the switch head is `cargo run --bin head`.
+default-run = "helicopter-collective"
 
 [dependencies]
 # No embedded-specific crates here — they're gated to the ARM target below
@@ -22,6 +24,7 @@ embassy-time = "0.5"
 embassy-usb = { version = "0.6.0", features = ["defmt"] }
 embedded-hal = "1.0.0"
 embedded-hal-async = "1.0.0"
+embedded-io-async = "0.7"
 heapless = "0.9"
 leasehund = { version = "0.5.0", features = ["defmt"] }
 panic-probe = { version = "1.0.0", features = ["print-defmt"] }
