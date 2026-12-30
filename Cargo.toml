@@ -6,6 +6,8 @@ edition = "2024"
 [dependencies]
 # No embedded-specific crates here — they're gated to the ARM target below
 # so that `cargo test-host` (x86_64) can compile the library without ARM asm.
+# libm is pure Rust and supplies atan2f, which core lacks without std.
+libm = "0.2"
 
 [target.'cfg(target_arch = "arm")'.dependencies]
 cortex-m-rt = "0.7.5"
