@@ -5,4 +5,5 @@ pub mod calibration;
 pub mod filter;
 pub mod mdns;
 pub mod status;
+pub mod switches;
 pub mod units;
