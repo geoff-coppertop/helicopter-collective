@@ -3,6 +3,8 @@
 pub mod axis;
 pub mod calibration;
 pub mod filter;
+pub mod indicator;
+pub mod link;
 pub mod mdns;
 pub mod status;
 pub mod switches;
