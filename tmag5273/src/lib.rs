@@ -9,13 +9,17 @@ const DEFAULT_ADDRESS: u8 = 0x22;
 
 /// TMAG5273 register addresses (TI datasheet, Section 7.6).
 mod reg {
+    pub const DEVICE_CONFIG_1: u8 = 0x00;
     pub const DEVICE_CONFIG_2: u8 = 0x01;
     pub const SENSOR_CONFIG_1: u8 = 0x02;
+    pub const SENSOR_CONFIG_2: u8 = 0x03;
     pub const T_CONFIG: u8 = 0x07;
     pub const DEVICE_ID: u8 = 0x0D;
     pub const MANUFACTURER_ID_LSB: u8 = 0x0E;
     /// First result register — sequential read covers T/X/Y/Z (8 bytes).
     pub const T_MSB_RESULT: u8 = 0x10;
+    /// First magnetic result register — sequential read covers X/Y (4 bytes).
+    pub const X_MSB_RESULT: u8 = 0x12;
 }
 
 pub struct TMag5273<I2C> {
@@ -67,6 +71,40 @@ impl<I2C: I2c> TMag5273<I2C> {
         self.write_register(reg::DEVICE_CONFIG_2, 0x02).await?;
 
         Ok(self)
+    }
+
+    /// Configure the sensor for on-axis angle measurement: a diametrically
+    /// magnetised magnet turning about the axis normal to the package.
+    ///
+    /// Takes `&mut self` rather than consuming the driver so a sensor that
+    /// browned out or was unplugged can be configured again in place. Every
+    /// register it depends on is written, so it works from any prior state.
+    ///
+    /// - DEVICE_CONFIG_1 [4:2] CONV_AVG = 0b101 → 32x averaging
+    /// - SENSOR_CONFIG_1 [7:4] MAG_CH_EN = 0b0011 → X and Y only
+    /// - SENSOR_CONFIG_2 [1:0] X_Y_RANGE/Z_RANGE = 1 → the wider range, so a
+    ///   close magnet doesn't clip and distort the angle
+    /// - T_CONFIG        [0]   T_CH_EN = 0 → temperature off
+    /// - DEVICE_CONFIG_2 [1:0] OPERATING_MODE = 0b10 → continuous measurement
+    ///
+    /// Two channels at 32x average take about 1.6 ms per result.
+    pub async fn configure_angle(&mut self) -> Result<(), TMag5273Error> {
+        self.write_register(reg::DEVICE_CONFIG_1, 0x14).await?;
+        self.write_register(reg::SENSOR_CONFIG_1, 0x30).await?;
+        self.write_register(reg::SENSOR_CONFIG_2, 0x03).await?;
+        self.write_register(reg::T_CONFIG, 0x00).await?;
+        // Last, so the sensor starts measuring with the right config.
+        self.write_register(reg::DEVICE_CONFIG_2, 0x02).await
+    }
+
+    /// Read raw X and Y counts, the pair an on-axis angle is computed from.
+    pub async fn get_xy(&mut self) -> Result<(i16, i16), TMag5273Error> {
+        let mut buf = [0u8; 4];
+        self.read_registers(reg::X_MSB_RESULT, &mut buf).await?;
+        Ok((
+            i16::from_be_bytes([buf[0], buf[1]]),
+            i16::from_be_bytes([buf[2], buf[3]]),
+        ))
     }
 
     /// Read a snapshot of all enabled channels (temperature, X, Y, Z).

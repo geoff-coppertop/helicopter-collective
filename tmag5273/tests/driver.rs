@@ -75,3 +75,34 @@ async fn get_manufacturer_id_assembles_le_u16() {
     assert_eq!(id.0, 0x5449);
     sensor.release().done();
 }
+
+/// configure_angle must select the wide range and X/Y only, and start
+/// continuous conversion last. The wrong range clips a close magnet, which
+/// bends the angle without any error being reported.
+#[tokio::test]
+async fn configure_angle_writes_config_then_starts_conversion() {
+    let expectations = [
+        Transaction::write(ADDR, vec![0x00, 0x14]),
+        Transaction::write(ADDR, vec![REG_SENSOR_CONFIG_1, 0x30]),
+        Transaction::write(ADDR, vec![0x03, 0x03]),
+        Transaction::write(ADDR, vec![REG_T_CONFIG, 0x00]),
+        Transaction::write(ADDR, vec![REG_DEVICE_CONFIG_2, 0x02]),
+    ];
+    let mut sensor = TMag5273::new(Mock::new(&expectations), DeviceVersion::TMAG5273B1).unwrap();
+    sensor.configure_angle().await.unwrap();
+    sensor.release().done();
+}
+
+/// get_xy must start at X_MSB (0x12), not the temperature register, and keep
+/// X and Y in order: swapping them would reverse the direction of travel.
+#[tokio::test]
+async fn get_xy_reads_x_then_y() {
+    let expectations = [Transaction::write_read(
+        ADDR,
+        vec![0x12],
+        vec![0xFF, 0xF0, 0x00, 0x10],
+    )];
+    let mut sensor = TMag5273::new(Mock::new(&expectations), DeviceVersion::TMAG5273B1).unwrap();
+    assert_eq!(sensor.get_xy().await.unwrap(), (-16, 16));
+    sensor.release().done();
+}
